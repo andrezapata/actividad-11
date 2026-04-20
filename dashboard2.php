@@ -207,7 +207,38 @@ if (!isset($_SESSION['usuario'])) {
                     </div>
                 </div>
             </div>
-        
+        <!-- MODULO PAGOS -->
+<div id="seccionPagos" class="modulo-seccion" style="display:none;">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="fa fa-credit-card"></i> Gestión de Pagos</h4>
+            <button class="btn btn-primary" onclick="abrirModalPago()">
+                <i class="fa fa-plus"></i> Nuevo Pago
+            </button>
+        </div>
+        <div class="card shadow">
+            <div class="card-body">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Alumno</th>
+                            <th>Monto</th>
+                            <th>Concepto</th>
+                            <th>Método</th>
+                            <th>Fecha</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaPagos">
+                        <tr><td colspan="7" class="text-center">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
         <div id="moduloConfiguracion" class="modulo-seccion" style="display:none;">
     <div class="container-fluid py-4">
         <div class="row mb-4">
@@ -455,58 +486,53 @@ if (!isset($_SESSION['usuario'])) {
     </div>
 </div>
 <!-- ===== MODAL PAGO===== -->
-<div id="seccionPagos" class="modulo-seccion" style="display:none;">
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3>Gestión de Pagos</h3>
-            <button class="btn btn-primary" onclick="abrirModalPago()">+ Registrar Pago</button>
-        </div>
-        <div class="card-body">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Alumno</th>
-                        <th>Monto</th>
-                        <th>Concepto</th>
-                        <th>Método</th>
-                        <th>Fecha</th>
-                        <th>Acción</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaPagos"></tbody>
-            </table>
+<div id="modalPago" class="modal" style="display:none; position:fixed; top:0; left:0; 
+     width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999;">
+    <div class="modal-dialog" style="margin: 80px auto; max-width:500px;">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Registrar Pago</h5>
+                <button type="button" class="btn-close btn-close-white" onclick="cerrarModalPago()"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formPago">
+                    <div class="mb-3">
+                        <label>Alumno</label>
+                        <select id="selectAlumnoPago" name="ID_ALUMNO" class="form-control" required>
+                            <option value="">Seleccione Alumno</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label>Monto (S/)</label>
+                        <input type="number" name="MONTO" class="form-control" 
+                               step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Concepto</label>
+                        <input type="text" name="CONCEPTO" class="form-control" 
+                               placeholder="Ej: Pensión Abril" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Método de Pago</label>
+                        <select name="METODO_PAGO" class="form-control" required>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Tarjeta">Tarjeta</option>
+                        </select>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-secondary" 
+                                onclick="cerrarModalPago()">Cancelar</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fa fa-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </div>
 
-<div id="modalPago" class="modal-personalizado" style="display:none;">
-    <div class="modal-contenido">
-        <h4>Registrar Nuevo Pago</h4>
-        <form id="formPago">
-            <label>Seleccionar Alumno:</label>
-            <select name="id_alumno" id="selectAlumnoPago" class="form-control" required></select>
-            
-            <label>Monto (S/):</label>
-            <input type="number" name="monto" step="0.01" class="form-control" required>
-            
-            <label>Concepto:</label>
-            <input type="text" name="concepto" placeholder="Ej: Pensión Abril" class="form-control" required>
-            
-            <label>Método de Pago:</label>
-            <select name="metodo_pago" class="form-control">
-                <option value="Efectivo">Efectivo</option>
-                <option value="Tarjeta">Tarjeta</option>
-                <option value="Transferencia">Transferencia</option>
-            </select>
-            
-            <div class="mt-3">
-                <button type="submit" class="btn btn-success">Guardar Pago</button>
-                <button type="button" class="btn btn-secondary" onclick="cerrarModalPago()">Cancelar</button>
-            </div>
-        </form>
-    </div>
-</div>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

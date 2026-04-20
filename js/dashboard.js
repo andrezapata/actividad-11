@@ -698,9 +698,7 @@ $(document).on('click', '.edit-curso', function () {
     // Evento de navegación
     $(document).on('click', '.sidebar-nav li', function (e) {
         
-        // 1. AGREGA ESTO AQUÍ (EL FILTRO)
-        // Si el clic fue en cerrar sesión, salimos de esta función 
-        // para que no ejecute el Swal de "Módulo en Desarrollo"
+
         if ($(e.target).closest('#btnCerrarSesion').length > 0) {
             return; 
         }
@@ -741,10 +739,7 @@ $(document).on('click', '.edit-curso', function () {
         else if (menuTexto.includes('Configuración')) {
             $('#moduloConfiguracion').fadeIn(300);
         }
-        else {
-            // Este es el que te está fastidiando
-            Swal.fire('Módulo en Desarrollo', 'Esta sección estará disponible pronto.', 'info');
-        }
+
     });
 
 $('#formMiCuenta').on('submit', function (e) {
@@ -990,105 +985,198 @@ function eliminarMatricula(id){
         }
     });
 }
+// ======================================================
+// MÓDULO DE PAGOS - CORREGIDO
+// ======================================================
 
-// ================= PAGOS =================
+function cargarPagos() {
+    console.log("Cargando pagos...");
 
-$(document).ready(function() {
-    
-    // 1. NAVEGACIÓN: Muestra la sección y carga los datos
-    // Esto quita el aviso de "Módulo en Desarrollo" al activar la sección real
-    $('#btnVerPagos').off('click').on('click', function(e) {
-        e.preventDefault();
-        
-        // Gestión de vistas
-        $('.modulo-seccion').hide(); 
-        $('#seccionPagos').fadeIn(300); 
-        
-        // Gestión de menú lateral
-        $('.sidebar-nav li').removeClass('active');
-        $(this).closest('li').addClass('active');
+    const contenedorTabla = $("#tablaPagos");
+    if (contenedorTabla.length === 0) {
+        console.error("ERROR: No existe #tablaPagos en el HTML");
+        return;
+    }
 
-        // Carga de datos
-        cargarPagos(); 
-    });
+    contenedorTabla.html('<tr><td colspan="7" class="text-center"><i class="fa fa-spinner fa-spin"></i> Cargando datos...</td></tr>');
 
-    // 2. FUNCIÓN PARA LISTAR PAGOS
-    window.cargarPagos = function() {
-        $.post('php/crud_pagos.php', { opcion: '2' }, function(data) {
-            let html = "";
-            
-            if (!data || data.length === 0) {
-                html = "<tr><td colspan='7' class='text-center'>No hay pagos registrados en la base de datos</td></tr>";
-            } else {
-                data.forEach(p => {
-                    // Acceso a datos usando MAYÚSCULAS según la BD
-                    // Se incluye ALUMNO que viene del JOIN en el PHP
-                    html += `
+    $.ajax({
+        url: "php/crud_pagos.php",
+        type: "POST",
+        dataType: "json",
+        data: { opcion: "2" },
+        success: function(res) {
+            console.log("Respuesta del servidor:", res);
+
+            // Si el servidor devuelve error en lugar de array
+            if (!Array.isArray(res)) {
+                console.error("Respuesta inesperada:", res);
+                contenedorTabla.html('<tr><td colspan="7" class="text-danger text-center">Error en la respuesta del servidor</td></tr>');
+                return;
+            }
+
+            let tablaHtml = "";
+
+            if (res.length > 0) {
+                res.forEach(function(p) {
+                    let fecha = p.FECHA_PAGO ? p.FECHA_PAGO.substring(0, 16) : "—";
+                    
+                    // Badge color según método
+                    let badgeClass = "bg-secondary";
+                    if (p.METODO_PAGO === "Efectivo")      badgeClass = "bg-success";
+                    if (p.METODO_PAGO === "Transferencia") badgeClass = "bg-info text-dark";
+                    if (p.METODO_PAGO === "Tarjeta")       badgeClass = "bg-warning text-dark";
+
+                    tablaHtml += `
                     <tr>
-                        <td>${p.ID_PAGO}</td>
-                        <td>${p.ALUMNO || 'Sin asignar'}</td>
-                        <td><b>S/ ${parseFloat(p.MONTO).toFixed(2)}</b></td>
+                        <td><b>${p.ID_PAGO}</b></td>
+                        <td><i class="fa fa-user-circle text-primary"></i> ${p.ALUMNO}</td>
+                        <td><b class="text-success">S/ ${parseFloat(p.MONTO).toFixed(2)}</b></td>
                         <td>${p.CONCEPTO}</td>
-                        <td><span class="badge bg-info">${p.METODO_PAGO}</span></td>
-                        <td>${p.FECHA_PAGO}</td>
+                        <td><span class="badge ${badgeClass}">${p.METODO_PAGO}</span></td>
+                        <td><small>${fecha}</small></td>
                         <td>
-                            <button class="btn btn-danger btn-sm" onclick="eliminarPago(${p.ID_PAGO})">
+                            <button class="btn btn-danger btn-sm" onclick="eliminarPago(${p.ID_PAGO})" title="Eliminar">
                                 <i class="fa fa-trash"></i>
                             </button>
                         </td>
                     </tr>`;
                 });
-            }
-            $('#tablaPagos').html(html);
-        }, 'json').fail(function() {
-            console.error("Error al conectar con crud_pagos.php");
-        });
-    };
-
-    // 3. GUARDAR PAGO (MODAL)
-    $('#formPago').submit(function(e) {
-        e.preventDefault();
-        let datos = $(this).serialize() + '&opcion=1';
-        
-        $.post('php/crud_pagos.php', datos, function(res) {
-            if(res.exito) {
-                Swal.fire({
-                    title: '¡Registrado!',
-                    text: 'El pago se guardó correctamente',
-                    icon: 'success',
-                    timer: 1500
-                });
-                $('#modalPago').hide();
-                $('#formPago')[0].reset();
-                cargarPagos();
             } else {
-                Swal.fire('Error', res.error || 'No se pudo guardar el pago', 'error');
+                tablaHtml = '<tr><td colspan="7" class="text-center text-muted">No hay registros de pagos.</td></tr>';
             }
-        }, 'json');
+
+            contenedorTabla.html(tablaHtml);
+        },
+        error: function(xhr, status, error) {
+            console.error("Error AJAX:", xhr.responseText);
+            contenedorTabla.html('<tr><td colspan="7" class="text-danger text-center">Error de conexión con el servidor</td></tr>');
+        }
+    });
+}
+
+// -------------------------------------------------------
+// MODAL DE REGISTRO
+// -------------------------------------------------------
+function abrirModalPago() {
+    $("#formPago")[0].reset();
+    $("#modalPago").fadeIn(200);
+
+    // Cargar alumnos para el select
+    $.ajax({
+        url: "php/crud_alumnos.php",
+        type: "POST",
+        dataType: "json",
+        data: { opcion: 4 },
+        success: function(data) {
+            let html = "<option value=''>-- Seleccione Alumno --</option>";
+            if (Array.isArray(data) && data.length > 0) {
+                data.forEach(function(a) {
+                    html += `<option value="${a.ID_ALUMNO}">${a.NOMBRES} ${a.APELLIDOS}</option>`;
+                });
+            } else {
+                html += "<option disabled>No hay alumnos registrados</option>";
+            }
+            $("#selectAlumnoPago").html(html);
+        },
+        error: function() {
+            $("#selectAlumnoPago").html("<option value=''>Error al cargar alumnos</option>");
+        }
+    });
+}
+
+function cerrarModalPago() {
+    $("#modalPago").fadeOut(200);
+    $("#formPago")[0].reset();
+}
+
+// -------------------------------------------------------
+// ELIMINAR PAGO
+// -------------------------------------------------------
+function eliminarPago(id) {
+    Swal.fire({
+        title: "¿Eliminar este pago?",
+        text: "Esta acción no se puede deshacer",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        confirmButtonText: "Sí, eliminar",
+        cancelButtonText: "Cancelar"
+    }).then(function(result) {
+        if (result.isConfirmed) {
+            $.ajax({
+                url: "php/crud_pagos.php",
+                type: "POST",
+                dataType: "json",
+                data: { opcion: "3", ID_PAGO: id },
+                success: function(res) {
+                    if (res.exito) {
+                        Swal.fire("Eliminado", "El pago ha sido borrado.", "success");
+                        cargarPagos();
+                    } else {
+                        Swal.fire("Error", res.error || "No se pudo eliminar", "error");
+                    }
+                },
+                error: function() {
+                    Swal.fire("Error", "Fallo la conexión al eliminar", "error");
+                }
+            });
+        }
+    });
+}
+
+// -------------------------------------------------------
+// EVENTOS - DOCUMENT READY
+// -------------------------------------------------------
+$(document).ready(function() {
+
+    // ❌ ANTES tenías .off().on() pero igual se duplicaba
+    // ✅ Usamos delegación limpia con namespace
+    $(document).off("click.pagos", "#btnVerPagos").on("click.pagos", "#btnVerPagos", function(e) {
+        e.preventDefault();
+        e.stopImmediatePropagation(); // 👈 Esto evita que se dispare múltiples veces
+
+        if (window.Swal) Swal.close();
+
+        $(".modulo-seccion").hide();
+        $("#seccionPagos").show();
+
+        $(".sidebar-nav li").removeClass("active");
+        $(this).closest("li").addClass("active");
+
+        cargarPagos();
     });
 
-    // 4. ELIMINAR PAGO
-    window.eliminarPago = function(id) {
-        Swal.fire({
-            title: '¿Eliminar pago?',
-            text: "Esta acción no se puede deshacer",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#3085d6',
-            confirmButtonText: 'Sí, borrar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('php/crud_pagos.php', { opcion: '3', ID_PAGO: id }, function(res) {
-                    if(res.exito) {
-                        cargarPagos();
-                        Swal.fire('Eliminado', 'El registro ha sido borrado', 'success');
-                    } else {
-                        Swal.fire('Error', 'No se pudo eliminar el registro', 'error');
-                    }
-                }, 'json');
+    $(document).off("submit.pagos", "#formPago").on("submit.pagos", "#formPago", function(e) {
+        e.preventDefault();
+
+        if ($("#selectAlumnoPago").val() === "") {
+            Swal.fire("Aviso", "Por favor seleccione un alumno", "warning");
+            return;
+        }
+
+        let formData = $(this).serialize() + "&opcion=1";
+
+        $.ajax({
+            url: "php/crud_pagos.php",
+            type: "POST",
+            dataType: "json",
+            data: formData,
+            success: function(res) {
+                if (res.exito) {
+                    Swal.fire("¡Éxito!", "Pago registrado correctamente", "success");
+                    cerrarModalPago();
+                    cargarPagos();
+                } else {
+                    Swal.fire("Error", res.error || "No se pudo guardar el pago", "error");
+                }
+            },
+            error: function(xhr) {
+                console.error("Error al guardar:", xhr.responseText);
+                Swal.fire("Error", "Fallo la conexión al guardar", "error");
             }
         });
-    };
+    });
+
 });
